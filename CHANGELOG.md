@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.3
+
+- Read approval settings and memory budgets with the public `hermes_yaml.safe_load` API.
+  No PyYAML dependency or private `tools.write_approval` / `hermes_cli.config` fallback.
+  Unparsable config still fails closed for approval; configured limits are preserved.
+- Sentence splitting starts whitespace-led separators only at the beginning of each run,
+  avoiding quadratic retries without truncating or normalising ordinary text.
+- Regression tests use the real Hermes YAML API with PyYAML unavailable, covering pure
+  removal, approval on, malformed config, configured limits and automatic exact removal.
+  Sentence tests preserve previous boundaries and bound long-whitespace processing.
+
 ## 0.1.2
 
 Review feedback on the plugin-catalog listing (NousResearch/hermes-agent#159817).

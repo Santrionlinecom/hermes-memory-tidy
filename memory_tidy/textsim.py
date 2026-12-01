@@ -41,7 +41,10 @@ _ENVVAR = re.compile(r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]{2,}\b")
 _MIXED_ID = re.compile(r"\b(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)+\b")
 
 _WORD = re.compile(r"[^\W_]+", re.UNICODE)
-_SENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[\w\"'(`*\[])|;\s+|\s+[—–]\s+|\s+->\s+|\s+→\s+")
+# Only start a whitespace-led separator at the start of its run. Without this
+# guard, a failed arrow/dash match retries every suffix of a long run (quadratic).
+# Keep the complete run and original separator semantics; do not cap or normalise text.
+_SENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[\w\"'(`*\[])|;\s+|(?<!\s)\s+(?:[—–]|->|→)\s+")
 _TRAIL = ".,;:)]}>'\"!?*_"
 
 

@@ -20,8 +20,9 @@ project, so report Hermes bugs upstream and memory-tidy bugs here.
 ```bash
 git clone https://github.com/Santrionlinecom/hermes-memory-tidy
 cd hermes-memory-tidy
-python -m pip install pytest      # the only development dependency
-python -m pytest                  # all tests must pass
+python -m pip install pytest ruamel.yaml
+# Point to a Hermes checkout: tests exercise its real public hermes_yaml API.
+PYTHONPATH=/path/to/hermes-agent python -m pytest
 ```
 
 Try the scanner on the synthetic profile:

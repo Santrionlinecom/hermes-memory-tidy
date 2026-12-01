@@ -95,65 +95,39 @@ def _truthy(value: object) -> bool:
 def write_approval_enabled(home: Path, subsystem: str) -> bool:
     """Whether ``<subsystem>.write_approval`` ("memory" or "skills") is on for ``home``.
 
-    Same source order as :func:`read_limits`: the home's own config.yaml, then Hermes' own gate
-    (``tools.write_approval``) when ``home`` is the active profile. Values are read the way Hermes
-    reads them (bools and on/true/yes/1/approve/enabled). A config.yaml that exists but cannot be
-    parsed counts as ON: an approval gate fails closed.
+    Read the home's own config.yaml through Hermes' public YAML API, as in :func:`read_limits`.
+    Values are read the way Hermes reads them (bools and on/true/yes/1/approve/enabled).
+    A config.yaml that exists but cannot be parsed counts as ON: an approval gate fails closed.
     """
     cfg_path = Path(home) / "config.yaml"
     if cfg_path.exists():
         try:
-            import yaml  # type: ignore
+            from hermes_yaml import safe_load  # public Hermes runtime API
 
             with open(cfg_path, encoding="utf-8") as fh:
-                cfg = yaml.safe_load(fh) or {}
+                cfg = safe_load(fh) or {}
         except Exception:
             return True
         section = cfg.get(subsystem) if isinstance(cfg, dict) else None
         if isinstance(section, dict) and "write_approval" in section:
             return _truthy(section.get("write_approval"))
-    try:
-        same_home = Path(home).resolve() == hermes_home().resolve()
-    except OSError:
-        same_home = False
-    if same_home:
-        try:
-            from tools.write_approval import write_approval_enabled as _hermes_gate  # type: ignore
-
-            return bool(_hermes_gate(subsystem))
-        except Exception:
-            pass
     return False
 
 
 def read_limits(home: Path) -> dict[str, int]:
-    """Character budgets the memory tool enforces: the home's config.yaml, else Hermes' loader, else defaults.
+    """Character budgets from the scanned home's config.yaml, else Hermes' defaults.
 
-    The home's own config.yaml comes first: Hermes' loader only knows the ACTIVE profile (and caches it),
-    so scanning another profile or a test home through it would report the active profile's limits.
+    Use the public YAML API, never the active profile's private cached config loader.
     """
     section = None
     try:
-        import yaml  # type: ignore
+        from hermes_yaml import safe_load  # public Hermes runtime API
 
         with open(Path(home) / "config.yaml", encoding="utf-8") as fh:
-            cfg = yaml.safe_load(fh) or {}
+            cfg = safe_load(fh) or {}
         section = cfg.get("memory") if isinstance(cfg, dict) else None
     except Exception:
         section = None
-    if not isinstance(section, dict):
-        try:
-            same_home = Path(home).resolve() == hermes_home().resolve()
-        except OSError:
-            same_home = False
-        if same_home:
-            try:
-                from hermes_cli.config import load_config_readonly  # type: ignore
-
-                cfg = load_config_readonly() or {}
-                section = cfg.get("memory") if isinstance(cfg, dict) else None
-            except Exception:
-                section = None
     section = section if isinstance(section, dict) else {}
     limits = dict(DEFAULT_LIMITS)
     for target, key in (("memory", "memory_char_limit"), ("user", "user_char_limit")):
